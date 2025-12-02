@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ru" dir="ltr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <title>Библиотека игр</title>
+  <style>
+    :root{
+      --bg: #ffffff;
+      --surface: #f7fafc;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #5b8def; /* индиго-синий */
+      --secondary: #7c3aed; /* фиолетовый */
+      --accent: #10b981; /* мятный */
+      --ring: #0ea5e9;
+      --card-w: 280px;
+      --radius: 16px;
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      background: var(--bg); color: var(--text); line-height:1.5;
+    }
+
+    a{color: var(--primary)}
+    img{max-width:100%; display:block}
+    button{font: inherit}
+
+    .container{max-width:1200px; margin:0 auto; padding: clamp(16px, 3vw, 32px)}
+
+    header{
+      position: sticky; top:0; z-index: 10;
+      background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(255,255,255,.85));
+      backdrop-filter: blur(6px);
+      border-bottom:1px solid #e5e7eb;
+    }
+
+    .title{display:flex; align-items:center; gap:.75rem}
+    .logo{width:32px; height:32px; border-radius:8px; background: linear-gradient(135deg, var(--primary), var(--secondary)); box-shadow: var(--shadow)}
+
+    .lead{color:var(--muted); margin:.25rem 0 0}
+
+    /* Секция-карусель */
+    section.carousel{margin: clamp(12px, 2.5vw, 24px) 0}
+    section.carousel h2{font-size: clamp(18px, 2.2vw, 24px); margin: 0 0 12px}
+
+    .track-wrap{position:relative}
+
+    .track{
+      display:grid; grid-auto-flow: column; grid-auto-columns: var(--card-w);
+      gap: 16px;
+      overflow-x:auto; overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory; scroll-padding-inline: 16px;
+      padding: 8px 2px 8px 2px;
+    }
+
+    .track:focus{outline:none}
+
+    .card{
+      scroll-snap-align: start; background: var(--surface); box-shadow: var(--shadow);
+      border-radius: var(--radius); overflow: clip; border:1px solid #e5e7eb;
+      display:flex; flex-direction:column; min-height: 100%;
+    }
+
+    .card button.card-btn{all:unset; cursor:pointer; display:block}
+    .thumb{aspect-ratio: 16 / 9; background:#e2e8f0; position:relative}
+    .thumb img{width:100%; height:100%; object-fit:cover}
+    .card-body{padding:12px}
+    .card-title{font-weight:700; font-size:16px; margin:0 0 8px}
+    .tags{display:flex; flex-wrap:wrap; gap:6px}
+    .tag{background:#e8f5f1; color:#065f46; border:1px solid #99f6e4; padding:4px 8px; border-radius:999px; font-size:12px}
+
+    /* Навигация карусели */
+    .nav-btn{
+      position:absolute; inset-block:0; margin:auto; height:40px; width:40px; border-radius:50%; border:1px solid #e5e7eb; background:#fff;
+      box-shadow: var(--shadow); display:grid; place-items:center; cursor:pointer;
+    }
+    .nav-btn[disabled]{opacity:.45; cursor:not-allowed}
+    .nav-prev{left:-10px}
+    .nav-next{right:-10px}
+
+    .nav-btn:focus-visible, .card-btn:focus-visible, .close-btn:focus-visible{
+      outline: 3px solid var(--ring); outline-offset: 2px;
+    }
+
+    /* Диалог */
+    dialog.modal{border:none; border-radius: clamp(12px, 2vw, 16px); width:min(100vw - 32px, 1800px); padding:0; box-shadow: 0 20px 60px rgba(2,6,23,.25)}
+    dialog::backdrop{background: rgba(2,6,23,.55)}
+
+    .modal-header{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 16px; border-bottom:1px solid #e5e7eb; background:#fff}
+    .modal-title{font-weight:700; font-size:18px; margin:0}
+    .close-btn{all:unset; display:grid; place-items:center; width:40px; height:40px; border-radius:8px; cursor:pointer; border:1px solid #e5e7eb}
+    .close-btn:hover{background:#f1f5f9}
+
+    .responsive-iframe{position:relative; width:100%; background:#0b1020}
+    .responsive-iframe::before{content:""; display:block; padding-top:24%}
+    .responsive-iframe iframe{position:absolute; inset:0; width:100%; height:100%; border:0}
+
+    /* Адаптив */
+    @media (max-width: 720px){
+      :root{ --card-w: 78vw }
+      .nav-prev{left:-6px} .nav-next{right:-6px}
+    }
+
+    /* Уважение к пользователям с reduced motion */
+    @media (prefers-reduced-motion: reduce){
+      .track{scroll-behavior: auto}
+    }
+  </style>
+</head>
+<body>
+  <header role="banner">
+    <div class="container" style="display:flex; align-items:center; justify-content:space-between; gap:16px">
+      <div class="title" aria-label="Заголовок приложения">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1 style="font-size:clamp(20px,2.5vw,28px); margin:0">Библиотека игр</h1>
+          <p class="lead">Карусели с карточками. Откройте игру в модалке с iframe.</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="app" class="container" role="main">
+    <!-- Карусели будут сгенерированы из JSON ниже -->
+  </main>
+
+  <!-- Диалог с iframe для игры -->
+  <dialog id="gameDialog" class="modal" aria-labelledby="dialogTitle" aria-modal="true" role="dialog">
+    <div class="modal-header">
+      <h2 id="dialogTitle" class="modal-title">Игра</h2>
+      <button type="button" class="close-btn" id="closeDialogBtn" aria-label="Закрыть модалку">✕</button>
+    </div>
+    <div class="responsive-iframe">
+      <iframe id="gameFrame" title="Окно игры" allow="fullscreen; gamepad; xr-spatial-tracking"></iframe>
+    </div>
+  </dialog>
+
+  <script>
+  // ============================
+  // ДАННЫЕ (РЕДАКТИРУЙТЕ ТОЛЬКО ЭТО)
+  // ============================
+  /**
+   * Как добавить свои игры:
+   * 1) Правьте массив GAMES_DATA: добавляйте/удаляйте секции и элементы.
+   * 2) Для каждой игры укажите:
+   *    - title: название
+   *    - tags: массив тегов ["tag1", "tag2"]
+   *    - thumb: ссылка на превью (jpg/png/webp). Можно оставить наш плейсхолдер.
+   *    - url: ССЫЛКА НА ВАШУ ИГРУ (эмбед), например https://… (будет вставлена в iframe при открытии)
+   * 3) Вёрстка и логика подцепятся автоматически — менять JS/HTML не нужно.
+   */
+  const PLACEHOLDER_THUMB = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(`
+    <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 640 360'>
+      <defs>
+        <linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>
+          <stop offset='0' stop-color='#5b8def'/>
+          <stop offset='1' stop-color='#7c3aed'/>
+        </linearGradient>
+      </defs>
+      <rect width='640' height='360' fill='url(#g)'/>
+      <g fill='#ffffff'>
+        <circle cx='96' cy='80' r='8' opacity='.85'/>
+        <circle cx='128' cy='110' r='6' opacity='.8'/>
+        <circle cx='160' cy='90' r='10' opacity='.9'/>
+      </g>
+      <text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='system-ui,Segoe UI,Roboto,Arial' font-size='28' font-weight='700'>PREVIEW</text>
+    </svg>`);
+
+  const GAMES_DATA = [
+    {
+      section: "Новые",
+      items: [
+        {
+          title: "ПУСТО — добавьте ссылку на игру #1",
+          tags: ["demo", "TODO"],
+          // Пример: если картинка лежит рядом с index.html → thumb: "./thumb1.png"
+          // Или в папке images → thumb: "./images/thumb1.jpg"
+          thumb: "./images/1.png", // пример локального превью
+          url: "./maze.html" // пример локальной игры (эмбед)
+        },
+        {
+          title: "ПУСТО — добавьте ссылку на игру #2",
+          tags: ["demo", "TODO"],
+          thumb: "./images/2.png",
+          url: "./FruitCatch.html" // TODO: вставьте ссылку на вашу игру (эмбед)
+        },
+        {
+          title: "ПУСТО — добавьте ссылку на игру #3",
+          tags: ["demo", "TODO"],
+          thumb: PLACEHOLDER_THUMB,
+          url: "" // TODO: вставьте ссылку на вашу игру (эмбед)
+        }
+      ]
+    },
+    {
+      section: "Грамматика",
+      items: [
+        {
+          title: "Have/Has got — Quiz",
+          tags: ["A1", "Grammar"],
+          thumb: PLACEHOLDER_THUMB,
+          url: "" // TODO: вставьте ссылку (например на вашу HTML-игру)
+        },
+        {
+          title: "Some/Any — Sorter",
+          tags: ["A1", "Nouns"],
+          thumb: PLACEHOLDER_THUMB,
+          url: "" // TODO
+        }
+      ]
+    },
+    {
+      section: "Лексика",
+      items: [
+        {
+          title: "Animals — Match",
+          tags: ["A1", "Vocabulary"],
+          thumb: PLACEHOLDER_THUMB,
+          url: "" // TODO
+        }
+      ]
+    }
+  ];
+
+  // ============================
+  // ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+  // ============================
+  const qs = (sel, root=document) => root.querySelector(sel);
+  const qsa = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+
+  function createEl(tag, props={}, children=[]) {
+    const el = document.createElement(tag);
+    Object.assign(el, props);
+    for (const [k,v] of Object.entries(props)) {
+      if (k.startsWith('data-')) el.setAttribute(k, v);
+      if (k === 'ariaLabel') el.setAttribute('aria-label', v);
+    }
+    children.forEach(c => el.append(c));
+    return el;
+  }
+
+  function scrollByCard(track, dir=1){
+    const cardW = track.querySelector('.card')?.getBoundingClientRect().width || 300;
+    track.scrollBy({left: dir * (cardW + 16), behavior: 'smooth'});
+  }
+
+  function updateNavDisabled(track, prevBtn, nextBtn){
+    const {scrollLeft, scrollWidth, clientWidth} = track;
+    const maxLeft = scrollWidth - clientWidth - 1; // чуть терпимости к float
+    prevBtn.disabled = scrollLeft <= 0;
+    nextBtn.disabled = scrollLeft >= maxLeft;
+  }
+
+  // ============================
+  // ПОСТРОЕНИЕ UI ИЗ ДАННЫХ
+  // ============================
+  const app = qs('#app');
+
+  GAMES_DATA.forEach((group, idx) => {
+    const section = createEl('section', {className:'carousel', role:'region'});
+    const h2 = createEl('h2', {textContent: group.section, id:`sec-${idx}`});
+    section.setAttribute('aria-labelledby', `sec-${idx}`);
+
+    const trackWrap = createEl('div', {className:'track-wrap'});
+    const track = createEl('div', {className: 'track', tabIndex: 0});
+
+    // Карточки
+    group.items.forEach((item, iidx) => {
+      const card = createEl('article', {className:'card'});
+      const btn = createEl('button', {className:'card-btn', type:'button'});
+      btn.setAttribute('aria-label', `Открыть игру «${item.title}»`);
+      btn.dataset.url = item.url || '';
+      btn.dataset.title = item.title;
+      btn.addEventListener('click', () => openDialog(btn));
+
+      const thumb = createEl('div', {className:'thumb'});
+      const img = createEl('img', {loading:'lazy', alt:`Превью: ${item.title}`});
+      img.src = item.thumb || PLACEHOLDER_THUMB;
+      thumb.append(img);
+
+      const body = createEl('div', {className:'card-body'});
+      const title = createEl('h3', {className:'card-title', textContent:item.title});
+      const tags = createEl('div', {className:'tags'});
+      (item.tags || []).forEach(t => tags.append(createEl('span', {className:'tag', textContent:t})));
+
+      body.append(title, tags);
+      btn.append(thumb, body);
+      card.append(btn);
+      track.append(card);
+    });
+
+    const prev = createEl('button', {className:'nav-btn nav-prev', type:'button', ariaLabel:'Прокрутить влево'}, [document.createTextNode('‹')]);
+    const next = createEl('button', {className:'nav-btn nav-next', type:'button', ariaLabel:'Прокрутить вправо'}, [document.createTextNode('›')]);
+
+    prev.addEventListener('click', () => { scrollByCard(track, -1) });
+    next.addEventListener('click', () => { scrollByCard(track, +1) });
+
+    track.addEventListener('scroll', () => updateNavDisabled(track, prev, next));
+    // Инициализируем состояние кнопок после рендера
+    queueMicrotask(() => updateNavDisabled(track, prev, next));
+
+    trackWrap.append(prev, track, next);
+    section.append(h2, trackWrap);
+    app.append(section);
+  });
+
+  // ============================
+  // МОДАЛКА С IFRAME (ленивая загрузка)
+  // ============================
+  const dialog = qs('#gameDialog');
+  const gameFrame = qs('#gameFrame');
+  const closeDialogBtn = qs('#closeDialogBtn');
+  let lastTrigger = null; // вернем фокус сюда после закрытия
+
+  function openDialog(btn){
+    lastTrigger = btn;
+    const url = btn.dataset.url;
+    const title = btn.dataset.title || 'Игра';
+    qs('#dialogTitle').textContent = title;
+
+    if(!url){
+      // Вежливое уведомление, если забыли вставить ссылку
+      gameFrame.replaceWith(gameFrame.cloneNode()); // очистка listeners, если были
+      const fresh = qs('#gameFrame'); // но cloneNode вернул бы новый вне DOM; используем другой способ:
+    }
+
+    // Устанавливаем src только при открытии
+    if(url){
+      gameFrame.src = url; // ленивая подстановка источника
+    }else{
+      // Пустая заглушка, если url не задан
+      gameFrame.removeAttribute('src');
+    }
+
+    dialog.showModal();
+  }
+
+  function closeDialog(){
+    // Сбросить src, чтобы остановить игру/звук/таймеры
+    gameFrame.src = '';
+    dialog.close();
+    if (lastTrigger) lastTrigger.focus();
+  }
+
+  closeDialogBtn.addEventListener('click', closeDialog);
+
+  // Закрытие по ESC и клик по бэкдропу
+  document.addEventListener('keydown', (e)=>{
+    if(e.key === 'Escape' && dialog.open){
+      e.preventDefault();
+      closeDialog();
+    }
+  });
+  dialog.addEventListener('click', (e)=>{
+    const rect = dialog.getBoundingClientRect();
+    const inDialog = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+    if(!inDialog){
+      closeDialog();
+    }
+  });
+
+  // Фокус‑ловушка по минимуму: перевести Tab на кнопку закрытия, если внутри нет других фокусируемых
+  dialog.addEventListener('keydown', (e)=>{
+    if(e.key === 'Tab'){
+      const focusables = qsa('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])', dialog).filter(el=>!el.hasAttribute('disabled'));
+      if(focusables.length === 0){
+        e.preventDefault();
+        closeDialogBtn.focus();
+      }
+    }
+  });
+
+  // ============================
+  // Улучшение доступности
+  // ============================
+  // Объявим роли/лейблы динамически в редких случаях, если что‑то меняется
+  qsa('.track').forEach(t => t.setAttribute('role', 'list'));
+  qsa('.card').forEach(c => c.setAttribute('role', 'listitem'));
+
+  </script>
+</body>
+</html>

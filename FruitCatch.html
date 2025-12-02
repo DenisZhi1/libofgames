@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Fruit Catch — Present Simple vs Continuous</title>
+<style>
+  :root{
+    --bg:#f7fbff;
+    --ink:#1b1f3b;
+    --accent:#6c5ce7;
+    --accent-2:#00c2ff;
+    --good:#2ecc71;
+    --bad:#ff6b6b;
+    --card:#ffffffcc;
+  }
+  html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,'Helvetica Neue',Arial;}
+  body{display:grid;place-items:center;background:linear-gradient(135deg,#e0f2ff 0%,#f8e7ff 100%);}
+  .wrap{width:min(960px,95vw);}
+  header{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;
+    margin:10px 0 6px 0;color:var(--ink);
+  }
+  .brand{font-weight:800;letter-spacing:.3px}
+  .hud{
+    display:flex;gap:14px;align-items:center;font-weight:700
+  }
+  .pill{
+    background:var(--card);backdrop-filter: blur(6px);
+    border:2px solid rgba(0,0,0,.06); padding:6px 10px;border-radius:999px;
+    box-shadow:0 6px 18px rgba(0,0,0,.08)
+  }
+  canvas{width:100%;height:auto;border-radius:18px;background:linear-gradient(#a6e4ff,#d9f4ff 45%, #eafff3 46%, #eafff3 100%);box-shadow:0 14px 40px rgba(0,0,0,.12)}
+  button{
+    border:0;border-radius:14px;padding:10px 14px;font-weight:700;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    color:white;cursor:pointer;box-shadow:0 10px 24px rgba(0,0,0,.15); transition: transform .08s ease;
+  }
+  button:active{transform:translateY(1px)}
+  .muted{background:#eef3ff;color:#3b3f63}
+  .hearts{color:#ff4d6d;font-size:18px;letter-spacing:2px}
+  .modal, .overlay{
+    position:fixed;inset:0;display:none;place-items:center;padding:20px;z-index:10;
+  }
+  .overlay{background:rgba(0,0,0,.4);backdrop-filter: blur(3px)}
+  .card{
+    width:min(760px,92vw);background:white;border-radius:20px;box-shadow:0 30px 70px rgba(0,0,0,.2);
+    padding:20px 18px 18px;border:2px solid #eef2ff;
+  }
+  .card h2{margin:8px 0 6px;font-size:22px}
+  .q{background:#f7f9ff;border:1px dashed #c8d4ff;padding:10px;border-radius:12px;margin:10px 0}
+  .q strong{color:#111}
+  .choice{display:flex;gap:8px;margin-top:8px}
+  .choice select{flex:1;padding:8px;border-radius:10px;border:1px solid #ccd6ff;font-weight:600}
+  .flex{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px}
+  .small{font-size:12px;color:#5b628a;margin-top:8px}
+  .center{text-align:center}
+  .ribbon{
+    display:inline-flex;align-items:center;gap:6px;
+    background:#fff1b8;color:#5a4100;border:1px solid #ffe08a;padding:6px 10px;border-radius:999px;font-weight:800
+  }
+  .toast{
+    position:fixed;left:50%;transform:translateX(-50%);
+    bottom:16px;background:#111;color:#fff;padding:10px 14px;border-radius:12px;opacity:0;transition:opacity .2s, transform .2s; z-index:20
+  }
+  .toast.show{opacity:1;transform:translate(-50%, -6px)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand pill">🍓 Fruit Catch</div>
+    <div class="hud">
+      <div class="pill">Score: <span id="score">0</span></div>
+      <div class="pill">Level: <span id="level">1</span></div>
+      <div class="pill hearts" title="Misses (3 = game over)">❤❤❤</div>
+      <button id="btnStart">Start</button>
+      <button id="btnRestart" class="muted" style="display:none">Restart</button>
+    </div>
+  </header>
+  <canvas id="game" width="900" height="520" aria-label="Fruit Catch Canvas"></canvas>
+</div>
+
+<!-- QUIZ MODAL -->
+<div class="overlay" id="quizOverlay"></div>
+<div class="modal" id="quizModal" role="dialog" aria-modal="true" aria-labelledby="quizTitle">
+  <div class="card">
+    <div class="ribbon">Grammar Check · Present Simple vs Present Continuous</div>
+    <h2 id="quizTitle">Answer both questions to continue</h2>
+    <div id="quizBody"></div>
+    <div class="flex">
+      <button id="quizSubmit">Submit</button>
+    </div>
+    <div class="small">Tip: Present Simple for habits/routines/ facts. Present Continuous for actions happening now.</div>
+  </div>
+</div>
+
+<!-- GAME OVER / WIN MODAL -->
+<div class="overlay" id="endOverlay"></div>
+<div class="modal" id="endModal" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+  <div class="card center">
+    <h2 id="endTitle">Game Over</h2>
+    <p id="endMsg">You missed 3 fruits.</p>
+    <div class="flex" style="justify-content:center">
+      <button id="endRestart">Play Again</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const FRUIT_FALL_SPEED = 2.2 / 4;
+/* --------------------
+   1) IMAGE SLOT SETUP
+   Put your own fruit image links below. Leave "" to use emoji fallback.
+   -------------------- */
+const ASSET_URLS = {
+  apple:     "", // e.g., "https://example.com/apple.png"
+  banana:    "",
+  orange:    "",
+  strawberry:"",
+  grape:     ""
+};
+/* Emoji fallback (big, readable) */
+const FRUIT_EMOJI = {
+  apple:"🍎", banana:"🍌", orange:"🍊", strawberry:"🍓", grape:"🍇"
+};
+
+/* --------------------
+   2) QUIZ BANK (20 quizzes × 2 questions)
+   Each quiz entry has two Qs with (text, options[2], correctIndex)
+   Options are the verb forms: Present Simple vs Present Continuous
+   -------------------- */
+const QUIZZES = [
+  [
+    { text:"He (play) football every Sunday.", options:["plays","is playing"], correctIndex:0 },
+    { text:"Look! The cat (sleep) on the sofa.", options:["sleeps","is sleeping"], correctIndex:1 }
+  ],
+  [
+    { text:"They (go) to school by bus.", options:["go","are going"], correctIndex:0 },
+    { text:"Be quiet! Dad (work) now.", options:["works","is working"], correctIndex:1 }
+  ],
+  [
+    { text:"My sister (watch) TV in the evenings.", options:["watches","is watching"], correctIndex:0 },
+    { text:"Listen! The birds (sing).", options:["sing","are singing"], correctIndex:1 }
+  ],
+  [
+    { text:"We usually (have) lunch at 1 p.m.", options:["have","are having"], correctIndex:0 },
+    { text:"Right now we (have) lunch.", options:["have","are having"], correctIndex:1 }
+  ],
+  [
+    { text:"Tom (do) his homework after dinner.", options:["does","is doing"], correctIndex:0 },
+    { text:"At the moment Tom (do) his homework.", options:["does","is doing"], correctIndex:1 }
+  ],
+  [
+    { text:"I (read) books every week.", options:["read","am reading"], correctIndex:0 },
+    { text:"Shh! I (read) now.", options:["read","am reading"], correctIndex:1 }
+  ],
+  [
+    { text:"She (like) apples.", options:["likes","is liking"], correctIndex:0 },
+    { text:"Look! She (eat) an apple now.", options:["eats","is eating"], correctIndex:1 }
+  ],
+  [
+    { text:"The shop (open) at 9 o’clock.", options:["opens","is opening"], correctIndex:0 },
+    { text:"Hurry! The shop (close) now.", options:["closes","is closing"], correctIndex:1 }
+  ],
+  [
+    { text:"We (live) in Berlin.", options:["live","are living"], correctIndex:0 },
+    { text:"For the summer, we (live) with grandma.", options:["live","are living"], correctIndex:1 }
+  ],
+  [
+    { text:"He (wear) a uniform at school.", options:["wears","is wearing"], correctIndex:0 },
+    { text:"Today he (wear) a hat.", options:["wears","is wearing"], correctIndex:1 }
+  ],
+  [
+    { text:"The sun (rise) in the east.", options:["rises","is rising"], correctIndex:0 },
+    { text:"Look! The sun (rise).", options:["rises","is rising"], correctIndex:1 }
+  ],
+  [
+    { text:"Jenny (study) English on Mondays.", options:["studies","is studying"], correctIndex:0 },
+    { text:"Right now, Jenny (study).", options:["studies","is studying"], correctIndex:1 }
+  ],
+  [
+    { text:"Grandpa (wash) the car on Saturdays.", options:["washes","is washing"], correctIndex:0 },
+    { text:"Listen! Grandpa (wash) the car.", options:["washes","is washing"], correctIndex:1 }
+  ],
+  [
+    { text:"Mia (draw) comics every day.", options:["draws","is drawing"], correctIndex:0 },
+    { text:"At the moment, Mia (draw) a cat.", options:["draws","is drawing"], correctIndex:1 }
+  ],
+  [
+    { text:"Dogs (like) bones.", options:["like","are liking"], correctIndex:0 },
+    { text:"The dog (chew) a bone now.", options:["chews","is chewing"], correctIndex:1 }
+  ],
+  [
+    { text:"We (visit) our cousins every summer.", options:["visit","are visiting"], correctIndex:0 },
+    { text:"This week we (visit) them.", options:["visit","are visiting"], correctIndex:1 }
+  ],
+  [
+    { text:"He usually (cook) dinner.", options:["cooks","is cooking"], correctIndex:0 },
+    { text:"Be careful! He (cook) now.", options:["cooks","is cooking"], correctIndex:1 }
+  ],
+  [
+    { text:"The bus (stop) here.", options:["stops","is stopping"], correctIndex:0 },
+    { text:"Look! The bus (stop).", options:["stops","is stopping"], correctIndex:1 }
+  ],
+  [
+    { text:"I (brush) my teeth every morning.", options:["brush","am brushing"], correctIndex:0 },
+    { text:"Right now I (brush) my teeth.", options:["brush","am brushing"], correctIndex:1 }
+  ],
+  [
+    { text:"Teachers (give) homework.", options:["give","are giving"], correctIndex:0 },
+    { text:"The teacher (give) homework now.", options:["gives","is giving"], correctIndex:1 }
+  ]
+];
+let quizQueue = [...Array(QUIZZES.length).keys()]; // indices to draw from without repeats
+
+/* --------------------
+   3) BASIC GAME STATE
+   -------------------- */
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const scoreEl = document.getElementById('score');
+const levelEl = document.getElementById('level');
+const heartsEl = document.querySelector('.hearts');
+const btnStart = document.getElementById('btnStart');
+const btnRestart = document.getElementById('btnRestart');
+const toast = document.getElementById('toast');
+
+const quizOverlay = document.getElementById('quizOverlay');
+const quizModal = document.getElementById('quizModal');
+const quizBody  = document.getElementById('quizBody');
+const quizSubmit= document.getElementById('quizSubmit');
+
+const endOverlay = document.getElementById('endOverlay');
+const endModal   = document.getElementById('endModal');
+const endTitle   = document.getElementById('endTitle');
+const endMsg     = document.getElementById('endMsg');
+const endRestart = document.getElementById('endRestart');
+
+const W = canvas.width;
+const H = canvas.height;
+
+/* Basket */
+const basket = {
+  w: 140, h: 28, x: W/2 - 70, y: H - 50, speed: 8
+};
+/* Fruits */
+const FRUIT_TYPES = ["apple","banana","orange","strawberry","grape"];
+const fruitImages = {}; // loaded Image objects
+for (const k of FRUIT_TYPES){
+  if (ASSET_URLS[k]){
+    const img = new Image();
+    img.src = ASSET_URLS[k];
+    fruitImages[k] = img;
+  }
+}
+const fruits = [];
+let spawnTimer = 0;
+let spawnEvery = 200; // frames; decreases with level
+let fallBase = 2.2;
+
+/* Game vars */
+let score = 0;
+let misses = 0;
+let level = 1;
+let running = false;
+let pausedForQuiz = false;
+let gameOver = false;
+let keys = new Set();
+let frameId = null;
+
+/* Fireworks on win */
+let fireworks = [];
+
+/* 4) HELPERS */
+function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
+function showToast(msg, ms=1400){
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(()=>toast.classList.remove('show'), ms);
+}
+function updateHUD(){
+  scoreEl.textContent = score;
+  levelEl.textContent = level;
+  heartsEl.textContent = "❤❤❤".slice(0, 3 - misses);
+}
+
+/* 5) INPUT */
+document.addEventListener('keydown', e=>{
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') keys.add(e.key);
+});
+document.addEventListener('keyup', e=>{
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') keys.delete(e.key);
+});
+canvas.addEventListener('mousemove', e=>{
+  const rect = canvas.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  basket.x = clamp(x - basket.w/2, 0, W - basket.w);
+});
+
+/* 6) GAME LOOP */
+function resetGame(){
+  score = 0; 
+  misses = 0; 
+  level = 1;            // будем всегда показывать 1
+  spawnEvery = 200;      // оставляем частоту спавна постоянной
+  fruits.length = 0; 
+  spawnTimer = 0;
+  fireworks.length = 0;
+  running = false; 
+  pausedForQuiz = false; 
+  gameOver = false;
+  quizQueue = [...Array(QUIZZES.length).keys()];
+  updateHUD();
+  draw();
+}
+function startGame(){
+  if (running) return;
+  running = true;
+  loop();
+}
+function loop(){
+  if (!running){ cancelAnimationFrame(frameId); return; }
+  frameId = requestAnimationFrame(loop);
+  if (pausedForQuiz || gameOver) return;
+  update();
+  draw();
+}
+function update(){
+  // movement
+  if (keys.has('ArrowLeft')) basket.x -= basket.speed;
+  if (keys.has('ArrowRight')) basket.x += basket.speed;
+  basket.x = clamp(basket.x, 0, W - basket.w);
+  // spawn
+  spawnTimer++;
+  if (spawnTimer >= spawnEvery){
+    spawnTimer = 0;
+    spawnFruit();
+  }
+  // update fruits
+  for (let i=fruits.length-1;i>=0;i--){
+    const f = fruits[i];
+    f.y  += f.vy;
+    f.y  += f.vy;
+    f.x  += Math.sin((f.t += 0.05))*0.8; // small wobble
+    // catch?
+    const caught = (
+      f.y + f.size >= basket.y &&
+      f.y <= basket.y + basket.h &&
+      f.x + f.size >= basket.x &&
+      f.x <= basket.x + basket.w
+    );
+    if (caught){
+      fruits.splice(i,1);
+      score++;
+      handleMilestones();
+      updateHUD();
+      continue;
+    }
+    // missed?
+    if (f.y > H){
+      fruits.splice(i,1);
+      misses++;
+      updateHUD();
+      if (misses >= 3){
+        endGame(false);
+      }
+    }
+  }
+  // difficulty scale
+  //const newLevel = 1 + Math.floor(score/10);
+  //if (newLevel !== level){
+  //  level = newLevel;
+  //  fallBase = 1 + level*0.35;
+  //  spawnEvery = clamp(55 - level*4, 22, 55);
+  //  updateHUD();
+  //  showToast(`Level ${level}!`);
+  //}
+  // fireworks update
+  fireworks = fireworks.filter(p => (p.life-=1) > 0).map(p=>({...p, x:p.x+p.vx, y:p.y+p.vy+0.4}));
+}
+function draw(){
+  // sky and ground already in CSS gradient; but we still clear for particles
+  ctx.clearRect(0,0,W,H);
+
+  // ground line
+  ctx.fillStyle = '#98f7c4';
+  ctx.fillRect(0, H-36, W, 36);
+
+  // basket
+  ctx.fillStyle = '#ffb703';
+  roundRect(ctx, basket.x, basket.y, basket.w, basket.h, 12, true);
+  ctx.fillStyle = '#fd9e02';
+  roundRect(ctx, basket.x+6, basket.y+6, basket.w-12, basket.h-18, 10, true);
+
+  // fruits
+  for (const f of fruits){
+    if (fruitImages[f.kind] && fruitImages[f.kind].complete){
+      ctx.drawImage(fruitImages[f.kind], f.x, f.y, f.size, f.size);
+    }else{
+      ctx.font = `${Math.floor(f.size*0.9)}px Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif`;
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(FRUIT_EMOJI[f.kind], f.x + f.size/2, f.y + f.size/2);
+    }
+  }
+
+  // fireworks
+  for (const p of fireworks){
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.fill();
+  }
+}
+
+/* Spawning fruits */
+function spawnFruit(){
+  const kind = FRUIT_TYPES[Math.floor(Math.random()*FRUIT_TYPES.length)];
+  const size = 58 + Math.random()*18; // размер можно оставить рандомным
+  fruits.push({
+    kind,
+    x: Math.random()*(W - size),
+    y: -size - 10,
+    vy: FRUIT_FALL_SPEED, // постоянная вертикальная скорость
+    gravity: 0,           // без ускорения
+    size,
+    t: Math.random()*Math.PI*2
+  });
+
+}
+
+/* Milestones: quiz every 5 points; win at 50 */
+function handleMilestones(){
+  if (score >= 50 && !gameOver){
+    launchFireworks();
+    endGame(true);
+    return;
+  }
+  if (score>0 && score % 5 === 0){
+    openQuiz();
+  }
+}
+
+/* 7) QUIZ HANDLING */
+function openQuiz(){
+  pausedForQuiz = true;
+  quizOverlay.style.display='grid';
+  quizModal.style.display='grid';
+  // pick quiz index without repeating until we exhaust
+  if (quizQueue.length === 0) quizQueue = [...Array(QUIZZES.length).keys()];
+  const i = quizQueue.splice(Math.floor(Math.random()*quizQueue.length),1)[0];
+  const quiz = QUIZZES[i];
+
+  quizBody.innerHTML = '';
+  quiz.forEach((q, idx)=>{
+    const div = document.createElement('div');
+    div.className='q';
+    div.innerHTML = `
+      <div><strong>Q${idx+1}:</strong> ${escapeHTML(q.text)}</div>
+      <div class="choice">
+        <label for="sel${idx}" style="font-weight:700">Choose:</label>
+        <select id="sel${idx}" data-correct="${q.correctIndex}">
+          <option value="" selected>— select form —</option>
+          <option value="0">${escapeHTML(q.options[0])}</option>
+          <option value="1">${escapeHTML(q.options[1])}</option>
+        </select>
+      </div>
+    `;
+    quizBody.appendChild(div);
+  });
+
+  quizSubmit.onclick = ()=>{
+    const selects = [...quizBody.querySelectorAll('select')];
+    if (selects.some(s => s.value==="")){
+      showToast("Choose an option for each question.");
+      return;
+    }
+    const allCorrect = selects.every(s => +s.value === +s.dataset.correct);
+    if (allCorrect){
+      showToast("Great! Keep going! ✅");
+      closeQuiz();
+    }else{
+      score = Math.max(0, score - 5);
+      updateHUD();
+      showToast("Not quite. −5 points. Try again! ❌");
+      closeQuiz();
+    }
+  };
+}
+function closeQuiz(){
+  quizOverlay.style.display='none';
+  quizModal.style.display='none';
+  pausedForQuiz = false;
+}
+function escapeHTML(s){
+  return s.replace(/[&<>"']/g, m=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+
+/* 8) END GAME + FIREWORKS */
+function endGame(win){
+  gameOver = true; running=false;
+  endOverlay.style.display='grid';
+  endModal.style.display='grid';
+  if (win){
+    endTitle.textContent = "You Win! 🎉";
+    endMsg.textContent = "Amazing! You reached 50 points!";
+  }else{
+    endTitle.textContent = "Game Over";
+    endMsg.textContent = "You missed 3 fruits.";
+  }
+}
+endRestart.onclick = () => {
+  endOverlay.style.display='none';
+  endModal.style.display='none';
+  resetGame(); startGame();
+};
+function launchFireworks(){
+  // simple burst particles, repeat a few times
+  for (let k=0;k<6;k++){
+    setTimeout(()=>{
+      const cx = 120 + Math.random()*(W-240);
+      const cy = 120 + Math.random()*180;
+      burst(cx,cy);
+    }, k*220);
+  }
+}
+function burst(x,y){
+  const colors = ["#ffd166","#06d6a0","#118ab2","#ef476f","#8338ec","#ff9f1c"];
+  for (let i=0;i<90;i++){
+    const angle = Math.random()*Math.PI*2;
+    const speed = 1 + Math.random()*3.6;
+    fireworks.push({
+      x, y,
+      vx: Math.cos(angle)*speed,
+      vy: Math.sin(angle)*speed,
+      r: 2+Math.random()*2,
+      color: colors[Math.floor(Math.random()*colors.length)],
+      life: 50+Math.random()*28
+    });
+  }
+}
+
+/* 9) DRAW UTIL */
+function roundRect(ctx, x, y, w, h, r, fill=true, stroke=false){
+  if (r> Math.min(w,h)/2) r = Math.min(w,h)/2;
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+  if (fill) ctx.fill();
+  if (stroke) ctx.stroke();
+}
+
+/* 10) BUTTONS */
+btnStart.onclick = ()=>{
+  btnStart.style.display='none';
+  btnRestart.style.display='inline-block';
+  resetGame(); startGame();
+};
+btnRestart.onclick = ()=>{
+  resetGame(); startGame();
+};
+
+/* 11) KICK OFF */
+resetGame(); // initial state
+draw(); // initial frame
+
+</script>
+</body>
+</html>

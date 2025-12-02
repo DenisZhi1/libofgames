@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Игры Дениса</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #0f172a;
+            color: #e2e8f0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            width: 100%;
+            max-width: 800px;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #06b6d4, #ffffff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 10px rgba(6, 182, 212, 0.3);
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            background-color: #1e293b;
+            padding: 12px 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+        }
+        
+        .stat-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #cbd5e1;
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            color: #94a3b8;
+        }
+        
+        .game-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            aspect-ratio: 1/1;
+            margin: 0 auto;
+            box-shadow: 0 0 30px rgba(6, 182, 212, 0.2);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        canvas {
+            background-color: #1e293b;
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+            width: 100%;
+            max-width: 600px;
+        }
+        
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #e7a717, #df1cd0);
+            color: #ffffff;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+        }
+        
+        button:hover {
+            transform: translateY(-50px);
+            box-shadow: 0 6px 8px rgba(252, 244, 3, 0.1);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .keys-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 20px;
+            width: 100%;
+            max-width: 600px;
+        }
+        
+        .key-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background-color: #fbbf24;
+            opacity: 0.3;
+            transition: opacity 0.3s ease;
+        }
+        
+        .key-icon.collected {
+            opacity: 1;
+        }
+        
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(15, 23, 42, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+        
+        .modal.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+        
+        .modal-content {
+            background-color: #1e293b;
+            border-radius: 16px;
+            padding: 30px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+            border: 1px solid #334155;
+            transform: translateY(20px);
+            transition: transform 0.3s ease;
+        }
+        
+        .modal.active .modal-content {
+            transform: translateY(0);
+        }
+        
+        .modal h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #06b6d4;
+        }
+        
+        .question-text {
+            font-size: 1.2rem;
+            margin-bottom: 25px;
+            text-align: center;
+            color: #e2e8f0;
+            padding: 10px;
+            background-color: #334155;
+            border-radius: 8px;
+        }
+        
+        .options {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+        
+        .option-btn {
+            padding: 14px;
+            background-color: #334155;
+            color: #e2e8f0;
+            border: 2px solid #475569;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .option-btn:hover {
+            background-color: #475569;
+            border-color: #64748b;
+        }
+        
+        .win-message {
+            text-align: center;
+            font-size: 1.8rem;
+            margin-bottom: 25px;
+            color: #10b981;
+            text-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+        }
+        
+        .stats-summary {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #334155;
+            border-radius: 12px;
+        }
+        
+        @media (max-width: 650px) {
+            .stats {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .controls {
+                flex-direction: column;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>ИГРА DEAL</h1>
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-value" id="timer">00:00.0</div>
+                <div class="stat-label">Время</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="steps">0</div>
+                <div class="stat-label">Шаги</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="keys-collected">0/10</div>
+                <div class="stat-label">Ключи</div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="game-container">
+        <canvas id="mazeCanvas"></canvas>
+    </div>
+    
+    <div class="keys-container" id="keys-display">
+        <!-- Key icons will be generated here -->
+    </div>
+    
+    <div class="controls">
+        <button id="new-maze">New Maze</button>
+        <button id="replay">Replay</button>
+    </div>
+    
+    <!-- Quiz Modal -->
+    <div class="modal" id="quiz-modal">
+        <div class="modal-content">
+            <h2>Answer the Question</h2>
+            <div class="question-text" id="question-text"></div>
+            <div class="options" id="options-container">
+                <!-- Options will be generated here -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- Win Modal -->
+    <div class="modal" id="win-modal">
+        <div class="modal-content">
+            <h2>Congratulations!</h2>
+            <div class="win-message">⭐ Perfect route!</div>
+            <div class="stats-summary">
+                <div>
+                    <div>Time: <span id="final-time">00:00.0</span></div>
+                    <div>Steps: <span id="final-steps">0</span></div>
+                </div>
+                <div>
+                    <div>Keys: <span id="final-keys">10</span>/10</div>
+                    <div>Enemies: Avoided!</div>
+                </div>
+            </div>
+            <button id="play-again">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        // Game constants
+        const MAZE_SIZE = 35;
+        const CELL_SIZE = 15;
+        const PLAYER_COLOR = '#e820d4';
+        const EXIT_COLOR = '#10b981';
+        const KEY_COLOR = '#fcf403';
+        const ENEMY_COLOR = '#ef4444';
+        const WALL_COLOR = '#334155';
+        const PATH_COLOR = '#1e293b';
+        
+        // Game state
+        let maze = [];
+        let playerPos = { x: 1, y: 1 };
+        let exitPos = null;
+        let keys = [];
+        let enemies = [];
+        let collectedKeys = 0;
+        let steps = 0;
+        let startTime = null;
+        let gameActive = true;
+        let animationId = null;
+        
+        // DOM elements
+        const canvas = document.getElementById('mazeCanvas');
+        const ctx = canvas.getContext('2d');
+        const timerEl = document.getElementById('timer');
+        const stepsEl = document.getElementById('steps');
+        const keysCollectedEl = document.getElementById('keys-collected');
+        const keysDisplay = document.getElementById('keys-display');
+        const newMazeBtn = document.getElementById('new-maze');
+        const replayBtn = document.getElementById('replay');
+        const quizModal = document.getElementById('quiz-modal');
+        const winModal = document.getElementById('win-modal');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const finalTimeEl = document.getElementById('final-time');
+        const finalStepsEl = document.getElementById('final-steps');
+        const finalKeysEl = document.getElementById('final-keys');
+        const playAgainBtn = document.getElementById('play-again');
+        
+        // Quiz questions
+        const quizQuestions = [
+            ["ВЫбери опцию 1", "1", "2", "3", 1],
+            //["Eat", "Eated", "Eat", "Ate", 3],
+            //["See", "Seed", "See", "Saw", 3],
+            //["Take", "Took", "Taked", "Take", 1],
+            //["Come", "Comed", "Come", "Came", 3],
+            //["Give", "Gived", "Give", "Gave", 3],
+            //["Find", "Finded", "Find", "Found", 3],
+            //["Make", "Maked", "Make", "Made", 3],
+            //["Get", "Getted", "Get", "Got", 3],
+            //["Know", "Knowed", "Know", "Knew", 3],
+            //["Think", "Thought", "Think", "Thinking", 1],
+            //["Say", "Sayed", "Say", "Said", 3],
+            //["Run", "Ranned", "Run", "Ran", 3],
+            //["Put", "Putted", "Put", "Puted", 2],
+            //["Read", "Readed", "Red", "Read", 3],
+            //["Write", "Writed", "Write", "Wrote", 3],
+            //["Speak", "Speaked", "Speak", "Spoke", 3],
+            //["Break", "Breaked", "Broke", "Break", 2],
+            //["Meet", "Meet", "Meeted", "Met", 3],
+            //["Pay", "Payed", "Pay", "Paid", 3],
+            //["Sit", "Sitted", "Sit", "Sat", 3],
+            //["Stand", "Stand", "Stood", "Standed", 2],
+            //["Begin", "Begun", "Began", "Begin", 2],
+            //["Drink", "Drank", "Drink", "Dringed", 1],
+            //["Sing", "Sang", "Sing", "Singed", 1],
+            //["Swim", "Swimmed", "Swam", "Swim", 2],
+            //["Fly", "Flied", "Flew", "Fly", 2],
+            //["Ride", "Rided", "Rode", "Ride", 2],
+            //["Drive", "Drived", "Drove", "Drive", 2],
+            //["Choose", "Choosed", "Chose", "Choose", 2],
+            //["Forget", "Forgetted", "Forgot", "Forget", 2],
+            //["Wear", "Wore", "Wear", "Wearned", 1],
+            //["Tear", "Tore", "Tear", "Teared", 1],
+            //["Feel", "Felt", "Feel", "Feeld", 1],
+            //["Keep", "Keeped", "Kept", "Keep", 2],
+            //["Leave", "Leaved", "Left", "Leave", 2],
+            //["Lose", "Lost", "Lose", "Loosed", 1],
+            //["Send", "Sended", "Send", "Sent", 3],
+            //["Build", "Builded", "Built", "Build", 2],
+            //["Catch", "Catched", "Caught", "Catch", 2],
+            //["Teach", "Teached", "Teach", "Taught", 3],
+            //["Buy", "Buyed", "Bought", "Buy", 2],
+            //["Bring", "Bringed", "Brought", "Bring", 2],
+            //["Fight", "Fight", "Fought", "Fighted", 2],
+            //["Sleep", "Sleeped", "Slept", "Sleep", 2],
+            //["Sweep", "Sweeped", "Swept", "Sweep", 2],
+            //["Tell", "Telled", "Told", "Tell", 2],
+            //["Sell", "Selled", "Sold", "Sell", 2],
+            //["Hear", "Heard", "Hear", "Heared", 1],
+            //["Understand", "Understood", "Understand", "Understanded", 1]
+        ];
+        
+        // Initialize key display
+        function initKeyDisplay() {
+            keysDisplay.innerHTML = '';
+            for (let i = 0; i < 10; i++) {
+                const keyIcon = document.createElement('div');
+                keyIcon.className = 'key-icon';
+                keyIcon.id = `key-${i}`;
+                keysDisplay.appendChild(keyIcon);
+            }
+        }
+        
+        // Generate maze using DFS backtracker
+        function generateMaze() {
+            // Initialize maze with walls
+            maze = Array(MAZE_SIZE).fill().map(() => Array(MAZE_SIZE).fill(1));
+            
+            // Stack for DFS
+            const stack = [];
+            const visited = Array(MAZE_SIZE).fill().map(() => Array(MAZE_SIZE).fill(false));
+            
+            // Start at (1,1)
+            let currentX = 1;
+            let currentY = 1;
+            visited[currentY][currentX] = true;
+            maze[currentY][currentX] = 0;
+            stack.push({x: currentX, y: currentY});
+            
+            // Directions: up, right, down, left
+            const directions = [[0, -2], [2, 0], [0, 2], [-2, 0]];
+            
+            while (stack.length > 0) {
+                const neighbors = [];
+                
+                // Check all 4 directions for unvisited cells
+                for (const [dx, dy] of directions) {
+                    const nx = currentX + dx;
+                    const ny = currentY + dy;
+                    
+                    if (nx > 0 && nx < MAZE_SIZE - 1 && ny > 0 && ny < MAZE_SIZE - 1 && !visited[ny][nx]) {
+                        neighbors.push({x: nx, y: ny, dx, dy});
+                    }
+                }
+                
+                if (neighbors.length > 0) {
+                    // Choose random neighbor
+                    const randomIndex = Math.floor(Math.random() * neighbors.length);
+                    const {x: nx, y: ny, dx, dy} = neighbors[randomIndex];
+                    
+                    // Remove wall between current and neighbor
+                    maze[currentY + dy/2][currentX + dx/2] = 0;
+                    maze[ny][nx] = 0;
+                    
+                    // Mark neighbor as visited and push to stack
+                    visited[ny][nx] = true;
+                    stack.push({x: nx, y: ny});
+                    currentX = nx;
+                    currentY = ny;
+                } else {
+                    // Backtrack
+                    const prev = stack.pop();
+                    currentX = prev.x;
+                    currentY = prev.y;
+                }
+            }
+            
+            // Ensure start and end are open
+            maze[1][1] = 0;
+            maze[MAZE_SIZE-2][MAZE_SIZE-2] = 0;
+        }
+        
+        // Find all walkable positions
+        function getWalkablePositions() {
+            const positions = [];
+            for (let y = 1; y < MAZE_SIZE - 1; y += 2) {
+                for (let x = 1; x < MAZE_SIZE - 1; x += 2) {
+                    if (maze[y][x] === 0) {
+                        positions.push({x, y});
+                    }
+                }
+            }
+            return positions;
+        }
+        
+        // Place keys randomly
+        function placeKeys() {
+            keys = [];
+            const walkable = getWalkablePositions();
+            const selected = new Set();
+            
+            while (keys.length < 10) {
+                const randomIndex = Math.floor(Math.random() * walkable.length);
+                const pos = walkable[randomIndex];
+                const keyStr = `${pos.x},${pos.y}`;
+                
+                if (!selected.has(keyStr)) {
+                    selected.add(keyStr);
+                    keys.push({...pos});
+                }
+            }
+        }
+        
+        // Place enemies randomly
+        function placeEnemies() {
+            enemies = [];
+            const walkable = getWalkablePositions();
+            const selected = new Set();
+            
+            while (enemies.length < 5) {
+                const randomIndex = Math.floor(Math.random() * walkable.length);
+                const pos = walkable[randomIndex];
+                const enemyStr = `${pos.x},${pos.y}`;
+                
+                // Avoid placing enemies on player, exit, or keys
+                if (!selected.has(enemyStr) && 
+                    !(pos.x === playerPos.x && pos.y === playerPos.y) &&
+                    !(exitPos && pos.x === exitPos.x && pos.y === exitPos.y) &&
+                    !keys.some(key => key.x === pos.x && key.y === pos.y)) {
+                    
+                    selected.add(enemyStr);
+                    enemies.push({...pos});
+                }
+            }
+        }
+        
+        // Draw the maze
+        function drawMaze() {
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw maze
+            for (let y = 0; y < MAZE_SIZE; y++) {
+                for (let x = 0; x < MAZE_SIZE; x++) {
+                    if (maze[y][x] === 1) {
+                        ctx.fillStyle = WALL_COLOR;
+                        ctx.fillRect(x * CELL_SIZE, y * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+                    }
+                }
+            }
+            
+            // Draw keys
+            keys.forEach(key => {
+                ctx.beginPath();
+                ctx.arc(key.x * CELL_SIZE + CELL_SIZE/2, key.y * CELL_SIZE + CELL_SIZE/2, CELL_SIZE/3, 0, Math.PI * 2);
+                ctx.fillStyle = KEY_COLOR;
+                ctx.fill();
+            });
+            
+            // Draw exit if exists
+            if (exitPos) {
+                ctx.beginPath();
+                ctx.arc(exitPos.x * CELL_SIZE + CELL_SIZE/2, exitPos.y * CELL_SIZE + CELL_SIZE/2, CELL_SIZE/2 - 2, 0, Math.PI * 2);
+                ctx.fillStyle = EXIT_COLOR;
+                ctx.fill();
+            }
+            
+            // Draw enemies
+            enemies.forEach(enemy => {
+                ctx.beginPath();
+                ctx.arc(enemy.x * CELL_SIZE + CELL_SIZE/2, enemy.y * CELL_SIZE + CELL_SIZE/2, CELL_SIZE/2 - 2, 0, Math.PI * 2);
+                ctx.fillStyle = ENEMY_COLOR;
+                ctx.fill();
+            });
+            
+            // Draw player with glow effect
+            ctx.beginPath();
+            ctx.arc(playerPos.x * CELL_SIZE + CELL_SIZE/2, playerPos.y * CELL_SIZE + CELL_SIZE/2, CELL_SIZE/2 - 2, 0, Math.PI * 2);
+            ctx.fillStyle = PLAYER_COLOR;
+            ctx.fill();
+            
+            // Add glow effect
+            ctx.shadowColor = PLAYER_COLOR;
+            ctx.shadowBlur = 15;
+            ctx.fill();
+            ctx.shadowBlur = 0;
+        }
+        
+        // Move player
+        function movePlayer(dx, dy) {
+            if (!gameActive) return;
+            
+            const newX = playerPos.x + dx;
+            const newY = playerPos.y + dy;
+            
+            // Check if move is valid
+            if (newX >= 0 && newX < MAZE_SIZE && newY >= 0 && newY < MAZE_SIZE && maze[newY][newX] === 0) {
+                playerPos.x = newX;
+                playerPos.y = newY;
+                steps++;
+                stepsEl.textContent = steps;
+                
+                // Check for key collection
+                for (let i = 0; i < keys.length; i++) {
+                    if (keys[i].x === playerPos.x && keys[i].y === playerPos.y) {
+                        collectKey(i);
+                        return;
+                    }
+                }
+                
+                // Check for exit
+                if (exitPos && playerPos.x === exitPos.x && playerPos.y === exitPos.y) {
+                    winGame();
+                    return;
+                }
+                
+                // Check for enemy collision
+                for (const enemy of enemies) {
+                    if (enemy.x === playerPos.x && enemy.y === playerPos.y) {
+                        // Move exit to new location
+                        const walkable = getWalkablePositions();
+                        const available = walkable.filter(pos => 
+                            !keys.some(key => key.x === pos.x && key.y === pos.y) &&
+                            !(pos.x === playerPos.x && pos.y === playerPos.y)
+                        );
+                        
+                        if (available.length > 0) {
+                            const randomIndex = Math.floor(Math.random() * available.length);
+                            exitPos = {...available[randomIndex]};
+                        }
+                        break;
+                    }
+                }
+                
+                drawMaze();
+            }
+        }
+        
+        // Collect key and show quiz
+        function collectKey(keyIndex) {
+            // Select random question
+            const randomQuestion = quizQuestions[Math.floor(Math.random() * quizQuestions.length)];
+            const [baseVerb, ...options] = randomQuestion;
+            const correctAnswer = options[options.length - 1];
+            const answerOptions = options.slice(0, -1);
+            
+            // Display question
+            questionText.textContent = `What is the past tense of "${baseVerb}"?`;
+            
+            // Clear previous options
+            optionsContainer.innerHTML = '';
+            
+            // Create option buttons
+            answerOptions.forEach((option, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.textContent = option;
+                btn.onclick = () => {
+                    if (index + 1 === correctAnswer) {
+                        // Correct answer
+                        keys.splice(keyIndex, 1);
+                        collectedKeys++;
+                        document.getElementById(`key-${collectedKeys - 1}`).classList.add('collected');
+                        keysCollectedEl.textContent = `${collectedKeys}/10`;
+                        
+                        // Check if all keys collected
+                        if (collectedKeys === 10) {
+                            // Place exit and enemies
+                            const walkable = getWalkablePositions();
+                            const available = walkable.filter(pos => 
+                                !(pos.x === playerPos.x && pos.y === playerPos.y)
+                            );
+                            
+                            if (available.length > 0) {
+                                const randomIndex = Math.floor(Math.random() * available.length);
+                                exitPos = {...available[randomIndex]};
+                                placeEnemies();
+                            }
+                        }
+                    } else {
+                        // Wrong answer - move key to new location
+                        const walkable = getWalkablePositions();
+                        const available = walkable.filter(pos => 
+                            !keys.some(key => key.x === pos.x && key.y === pos.y) &&
+                            !(pos.x === playerPos.x && pos.y === playerPos.y)
+                        );
+                        
+                        if (available.length > 0) {
+                            const randomIndex = Math.floor(Math.random() * available.length);
+                            keys[keyIndex] = {...available[randomIndex]};
+                        }
+                    }
+                    
+                    quizModal.classList.remove('active');
+                    drawMaze();
+                };
+                optionsContainer.appendChild(btn);
+            });
+            
+            quizModal.classList.add('active');
+        }
+        
+        // Win the game
+        function winGame() {
+            gameActive = false;
+            cancelAnimationFrame(animationId);
+            
+            // Update final stats
+            finalTimeEl.textContent = timerEl.textContent;
+            finalStepsEl.textContent = steps;
+            finalKeysEl.textContent = collectedKeys;
+            
+            winModal.classList.add('active');
+        }
+        
+        // Start timer
+        function startTimer() {
+            startTime = Date.now();
+            function updateTimer() {
+                if (!gameActive) return;
+                
+                const elapsed = Date.now() - startTime;
+                const minutes = Math.floor(elapsed / 60000);
+                const seconds = Math.floor((elapsed % 60000) / 1000);
+                const tenths = Math.floor((elapsed % 1000) / 100);
+                
+                timerEl.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}.${tenths}`;
+                animationId = requestAnimationFrame(updateTimer);
+            }
+            updateTimer();
+        }
+        
+        // Initialize game
+        function initGame() {
+            // Reset game state
+            gameActive = true;
+            collectedKeys = 0;
+            steps = 0;
+            exitPos = null;
+            enemies = [];
+            
+            // Update UI
+            stepsEl.textContent = '0';
+            keysCollectedEl.textContent = '0/10';
+            initKeyDisplay();
+            
+            // Generate maze and place elements
+            generateMaze();
+            playerPos = {x: 1, y: 1};
+            placeKeys();
+            
+            // Set canvas size
+            canvas.width = MAZE_SIZE * CELL_SIZE;
+            canvas.height = MAZE_SIZE * CELL_SIZE;
+            
+            // Draw initial state
+            drawMaze();
+            
+            // Start timer
+            startTimer();
+        }
+        
+        // Handle keyboard input
+        function handleKeyDown(e) {
+            if (!gameActive) return;
+            
+            switch(e.key) {
+                case 'ArrowUp':
+                case 'w':
+                case 'W':
+                    movePlayer(0, -1);
+                    break;
+                case 'ArrowDown':
+                case 's':
+                case 'S':
+                    movePlayer(0, 1);
+                    break;
+                case 'ArrowLeft':
+                case 'a':
+                case 'A':
+                    movePlayer(-1, 0);
+                    break;
+                case 'ArrowRight':
+                case 'd':
+                case 'D':
+                    movePlayer(1, 0);
+                    break;
+            }
+        }
+        
+        // Move enemies randomly
+        function moveEnemies() {
+            if (!gameActive || enemies.length === 0) return;
+            
+            enemies.forEach(enemy => {
+                // 30% chance to move
+                if (Math.random() < 0.3) {
+                    const directions = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+                    const validMoves = [];
+                    
+                    for (const [dx, dy] of directions) {
+                        const newX = enemy.x + dx;
+                        const newY = enemy.y + dy;
+                        
+                        if (newX >= 0 && newX < MAZE_SIZE && newY >= 0 && newY < MAZE_SIZE && 
+                            maze[newY][newX] === 0) {
+                            validMoves.push([dx, dy]);
+                        }
+                    }
+                    
+                    if (validMoves.length > 0) {
+                        const randomMove = validMoves[Math.floor(Math.random() * validMoves.length)];
+                        enemy.x += randomMove[0];
+                        enemy.y += randomMove[1];
+                    }
+                }
+            });
+            
+            drawMaze();
+        }
+        
+        // Event listeners
+        document.addEventListener('keydown', handleKeyDown);
+        newMazeBtn.addEventListener('click', initGame);
+        replayBtn.addEventListener('click', initGame);
+        playAgainBtn.addEventListener('click', () => {
+            winModal.classList.remove('active');
+            initGame();
+        });
+        
+        // Close modals when clicking outside
+        quizModal.addEventListener('click', (e) => {
+            if (e.target === quizModal) {
+                quizModal.classList.remove('active');
+            }
+        });
+        
+        winModal.addEventListener('click', (e) => {
+            if (e.target === winModal) {
+                winModal.classList.remove('active');
+                initGame();
+            }
+        });
+        
+        // Initialize game on load
+        window.addEventListener('load', () => {
+            initGame();
+            
+            // Start enemy movement loop
+            setInterval(moveEnemies, 800);
+        });
+    </script>
+</body>
+</html>
